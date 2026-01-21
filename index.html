@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Guru Ganti PPKI - Versi Anti-Clash</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #004d40;
+            --secondary-color: #00251a;
+            --bg-color: #f8f9fa;
+            --whatsapp-color: #25d366;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; }
+       
+        header {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+            color: white; padding: 25px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+       
+        header img { width: 70px; margin-bottom: 10px; }
+       
+        .container { max-width: 1000px; margin: 30px auto; padding: 25px; background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; background: #f1f3f4; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+       
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 0.85rem; font-weight: 600; color: var(--primary-color); margin-bottom: 5px; }
+        select, input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: 'Poppins'; }
+
+        button { cursor: pointer; border: none; border-radius: 6px; padding: 12px 20px; font-weight: 600; transition: 0.3s; }
+        .btn-add { background: var(--primary-color); color: white; width: 100%; }
+        
+        .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 30px; }
+        .btn-pdf { background: #c62828; color: white; font-size: 1.1rem; }
+        .btn-whatsapp { background: var(--whatsapp-color); color: white; font-size: 1.1rem; }
+
+        .absent-card { border: 1px solid #ddd; border-radius: 10px; margin-top: 25px; overflow: hidden; }
+        .absent-header { background: #e0f2f1; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary-color); }
+        .absent-header h3 { margin: 0; font-size: 1.1rem; color: var(--primary-color); }
+
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th { background: var(--primary-color); color: white; padding: 12px; text-align: left; font-size: 0.9rem; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+
+        .row-moral { background-color: #fffde7; color: #5d4037; font-style: italic; }
+        .relief-select { width: 100%; padding: 5px; border: 1px solid #00796b; border-radius: 4px; background: #f0fdfa; font-family: 'Poppins'; }
+
+        footer { text-align: center; padding: 30px; color: #777; font-size: 0.75rem; border-top: 1px solid #eee; margin-top: 20px; }
+        .btn-del-row { background: #ffcdd2; color: #b71c1c; padding: 5px 10px; font-size: 0.7rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <img src="https://i.postimg.cc/GtGz98Ds/logo-sekolah.jpg" alt="Logo">
+    <div style="letter-spacing: 1px; font-weight: 300;">PENGURUSAN KURIKULUM PPKI</div>
+    <div style="font-size: 1.8rem; font-weight: 700;">Sistem Guru Ganti</div>
+</header>
+
+<div class="container">
+    <div class="form-grid">
+        <div class="form-group">
+            <label>Tarikh</label>
+            <input type="date" id="inputDate" onchange="updateDay()">
+        </div>
+        <div class="form-group">
+            <label>Hari</label>
+            <input type="text" id="inputDay" readonly style="background: #e9ecef;">
+        </div>
+        <div class="form-group">
+            <label>Nama Guru Tidak Hadir</label>
+            <select id="inputName"></select>
+        </div>
+        <div class="form-group">
+            <label>Sebab</label>
+            <select id="inputReason">
+                <option>Cuti Rehat Khas</option><option>Mc</option><option>Mesyuarat</option><option>Kursus</option><option>Cuti Anak Sakit</option><option>Program</option><option>Urusan Rasmi</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Status</label>
+            <select id="inputStatus">
+                <option value="Perlu">Perlu Diganti</option>
+                <option value="Tidak">Tidak Perlu</option>
+            </select>
+        </div>
+    </div>
+    <button class="btn-add" onclick="addAbsence()">Jana Jadual Ganti</button>
+
+    <div id="displayArea"></div>
+
+    <div class="action-buttons">
+        <button class="btn-pdf" onclick="generatePDF()">Muat Turun PDF</button>
+        <button class="btn-whatsapp" onclick="copyWhatsApp()">Salin untuk WhatsApp</button>
+    </div>
+</div>
+
+<footer>
+    @Kurikulum PPKI SK Taman Tuanku Jaafar / Kegunaan Dalaman Sahaja
+</footer>
+
+<script>
+    // DATA GURU & JADUAL (Kekal sama seperti sebelum ini)
+    const teachers = ["ERMA MARZUANA", "HAMLINA", "IRWAN MUHAMMAD SHAH", "KATIJAH", "MASIRAH", "NOOR AZIAWATI", "NOOR AZILLAH", "NOR ERMA HUSNA", "NURUL UMMI", "PKPK", "SUHANA", "SURYATY", "ZATIL RUFAIDAH"].sort();
+    const workloads = { "PKPK": { "ISNIN": 2, "SELASA": 2, "RABU": 6, "KHAMIS": 2, "JUMAAT": 2 }, "ERMA MARZUANA": { "ISNIN": 5, "SELASA": 5, "RABU": 5, "KHAMIS": 7, "JUMAAT": 5 }, "NOOR AZIAWATI": { "ISNIN": 6, "SELASA": 6, "RABU": 5, "KHAMIS": 5, "JUMAAT": 5 }, "SUHANA": { "ISNIN": 5, "SELASA": 6, "RABU": 4, "KHAMIS": 7, "JUMAAT": 5 }, "HAMLINA": { "ISNIN": 5, "SELASA": 7, "RABU": 5, "KHAMIS": 6, "JUMAAT": 4 }, "NOOR AZILLAH": { "ISNIN": 6, "SELASA": 7, "RABU": 5, "KHAMIS": 5, "JUMAAT": 6 }, "SURYATY": { "ISNIN": 6, "SELASA": 7, "RABU": 4, "KHAMIS": 6, "JUMAAT": 4 }, "ZATIL RUFAIDAH": { "ISNIN": 5, "SELASA": 7, "RABU": 5, "KHAMIS": 7, "JUMAAT": 4 }, "KATIJAH": { "ISNIN": 6, "SELASA": 6, "RABU": 6, "KHAMIS": 3, "JUMAAT": 5 }, "IRWAN MUHAMMAD SHAH": { "ISNIN": 5, "SELASA": 6, "RABU": 5, "KHAMIS": 7, "JUMAAT": 5 }, "NOR ERMA HUSNA": { "ISNIN": 4, "SELASA": 7, "RABU": 6, "KHAMIS": 4, "JUMAAT": 5 }, "MASIRAH": { "ISNIN": 5, "SELASA": 8, "RABU": 5, "KHAMIS": 5, "JUMAAT": 5 }, "NURUL UMMI": { "ISNIN": 4, "SELASA": 6, "RABU": 5, "KHAMIS": 5, "JUMAAT": 5 } };
+    const schedule = { "PKPK": { "ISNIN": {"9.30 - 10.00": "PK (6S)", "10.00 -10.30": "PK (6S)"}, "SELASA": {"12.00 - 12.30": "PSSAS (6S)", "12.30 - 1.00": "PSSAS (6S)"}, "RABU": { "7.40 - 8.10": "PSSAS (6S)", "8.10 - 8.40": "PSSAS (6S)", "9.30 - 10.00": "MORAL", "10.00 -10.30": "MORAL", "10.30 - 11.00": "PK (6S)", "11.00 -11.30": "PK (6S)" }, "KHAMIS": {"9.30 - 10.00": "MORAL", "11.00 -11.30": "PK (6S)"}, "JUMAAT": {"9.30 - 10.00": "MORAL", "10.30 - 11.00": "MORAL", "11.00 -11.30": "MORAL"} }, "ERMA MARZUANA": { "ISNIN": {"9.30 - 10.00": "BM (4S)", "10.00 -10.30": "BM (4S)", "10.30 - 11.00": "PK (2S)", "11.00 -11.30": "PK (2S)", "11.30 - 12.00": "PK (2S)"}, "SELASA": {"7.40 - 8.10": "1M1S", "8.10 - 8.40": "1M1S", "8.40 - 9.10": "BM (4S)", "9.30 - 10.00": "PK (2S)", "10.00 -10.30": "PK (2S)"}, "RABU": {"8.40 - 9.10": "PJK (6S)", "9.30 - 10.00": "BM (4S)", "10.00 -10.30": "BM (4S)", "10.30 - 11.00": "PK (2S)", "11.00 -11.30": "PK (2S)"}, "KHAMIS": {"8.10 - 8.40": "PJK (6S)", "8.40 - 9.10": "PJK (6S)", "9.30 - 10.00": "PK (2S)", "10.00 -10.30": "PK (2S)", "10.30 - 11.00": "PK (2S)", "11.30 - 12.00": "KH (4S)", "12.00 - 12.30": "KH (4S)"}, "JUMAAT": {"7.40 - 8.10": "KH (4S)", "8.10 - 8.40": "KH (4S)", "8.40 - 9.10": "KH (4S)", "9.30 - 10.00": "PK (2S)", "10.00 -10.30": "PK (2S)"} }, "NOOR AZIAWATI": { "ISNIN": {"10.00 -10.30": "PSSAS (5S)", "11.00 -11.30": "TMK (4S)", "11.30 - 12.00": "TMK (4S)", "12.00 - 12.30": "KH (6S)", "12.30 - 1.00": "KH (6S)"}, "SELASA": {"7.40 - 8.10": "1M1S", "8.10 - 8.40": "1M1S", "8.40 - 9.10": "PJK (4H)", "9.30 - 10.00": "PSK (1S)", "10.00 -10.30": "PSK (1S)", "10.30 - 11.00": "PSK (1S)"}, "RABU": {"7.40 - 8.10": "PJK (4H)", "9.30 - 10.00": "PSK (1S)", "10.00 -10.30": "PSK (1S)", "10.30 - 11.00": "PSSAS (4S)", "11.00 -11.30": "PSSAS (4S)"}, "KHAMIS": {"8.40 - 9.10": "PJK (4H)", "9.30 - 10.00": "PSK (1S)", "10.00 -10.30": "PSK (1S)", "10.30 - 11.00": "PSSAS (5S)", "11.00 -11.30": "PSSAS (5S)"}, "JUMAAT": {"7.40 - 8.10": "KH (6S)", "8.10 - 8.40": "KH (6S)", "8.40 - 9.10": "KH (6S)", "10.30 - 11.00": "PSSAS (4S)", "11.00 -11.30": "PSSAS (4S)"} }, "SUHANA": { "ISNIN": {"8.10 - 8.40": "PSK (3S)", "8.40 - 9.10": "PSK (3S)", "9.30 - 10.00": "PK (2H)", "10.00 -10.30": "PK (2H)", "10.30 - 11.00": "PK (2H)"}, "SELASA": {"7.40 - 8.10": "PSK (3S)", "8.10 - 8.40": "PSK (3S)", "8.40 - 9.10": "PK (2H)", "10.30 - 11.00": "PK (2H)", "11.00 -11.30": "PK (2H)", "11.30 - 12.00": "PK (2H)"}, "RABU": {"7.40 - 8.10": "PK (2H)", "10.30 - 11.00": "BI (5S)", "11.00 -11.30": "BI (5S)", "11.30 - 12.00": "PK (2H)"}, "KHAMIS": {"7.40 - 8.10": "PK (2H)", "8.10 - 8.40": "PK (2H)", "10.30 - 11.00": "BI (4H)", "11.00 -11.30": "BI (4H)", "11.30 - 12.00": "BI (5S)", "12.00 - 12.30": "BI (5S)"}, "JUMAAT": {"7.40 - 8.10": "PSK (3S)", "8.10 - 8.40": "PSK (3S)", "8.40 - 9.10": "PSK (3S)", "9.30 - 10.00": "BI (4H)", "10.00 -10.30": "BI (4H)"} }, "HAMLINA": { "ISNIN": {"8.10 - 8.40": "PAI (6S)", "8.40 - 9.10": "PAI (6S)", "9.30 - 10.00": "PAI (4H)", "10.00 -10.30": "PAI (4H)", "10.30 - 11.00": "PAI (3S)"}, "SELASA": {"8.40 - 9.10": "PAI (6S)", "9.30 - 10.00": "PK (5S)", "10.00 -10.30": "PK (5S)", "11.00 -11.30": "PAI (4H)", "11.30 - 12.00": "PAI (4H)"}, "RABU": {"7.40 - 8.10": "PAI (3S)", "9.30 - 10.00": "PAI (5S)", "10.00 -10.30": "PAI (5S)", "10.30 - 11.00": "PAI (3S)", "11.30 - 12.00": "PAI (4H)"}, "KHAMIS": {"7.40 - 8.10": "PAI (3S)", "8.10 - 8.40": "PAI (3S)", "9.30 - 10.00": "PAI (3S)", "10.00 -10.30": "PK (5S)", "11.30 - 12.00": "PAI (6S)", "12.00 - 12.30": "PAI (6S)"}, "JUMAAT": {"9.30 - 10.00": "PK (5S)", "10.00 -10.30": "PK (5S)", "10.30 - 11.00": "PAI (5S)", "11.00 -11.30": "PAI (5S)"} }, "NOOR AZILLAH": { "ISNIN": {"8.10 - 8.40": "PAI (4S)", "8.40 - 9.10": "PAI (4S)", "11.00 -11.30": "PAI (1S)", "11.30 - 12.00": "PAI (1S)", "12.00 - 12.30": "PK (4S)", "12.30 - 1.00": "PK (4S)"}, "SELASA": {"8.10 - 8.40": "PAI (PRA)", "8.40 - 9.10": "PAI (PRA)", "9.30 - 10.00": "PAI (4S)", "11.00 -11.30": "PAI (4S)", "11.30 - 12.00": "PAI (4S)", "12.00 - 12.30": "PK (4S)", "12.30 - 1.00": "PK (4S)"}, "RABU": {"7.40 - 8.10": "PAI (2S)", "8.10 - 8.40": "PAI (2S)", "9.30 - 10.00": "PAI (2H)", "10.00 -10.30": "PAI (2H)", "11.30 - 12.00": "PK (4S)"}, "KHAMIS": {"8.40 - 9.10": "PAI (2S)", "9.30 - 10.00": "PAI (2H)", "10.30 - 11.00": "PAI (1S)", "11.00 -11.30": "PAI (2S)", "11.30 - 12.00": "PAI (2S)"}, "JUMAAT": {"8.10 - 8.40": "PAI (PRA)", "8.40 - 9.10": "PAI (PRA)", "9.30 - 10.00": "PAI (1S)", "10.00 -10.30": "PAI (1S)", "10.30 - 11.00": "PAI (2H)", "11.00 -11.30": "PAI (2H)"} }, "SURYATY": { "ISNIN": {"8.10 - 8.40": "3M (2H)", "8.40 - 9.10": "3M (2H)", "10.30 - 11.00": "PSV (5S)", "11.00 -11.30": "PSV (5S)", "11.30 - 12.00": "MT (4H)", "12.00 - 12.30": "MT (4H)"}, "SELASA": {"7.40 - 8.10": "1M1S", "8.10 - 8.40": "1M1S", "9.30 - 10.00": "3M (2H)", "10.00 -10.30": "3M (2H)", "10.30 - 11.00": "PK (4H)", "12.00 - 12.30": "MT (5S)", "12.30 - 1.00": "MT (5S)"}, "RABU": {"8.10 - 8.40": "MT (5S)", "8.40 - 9.10": "MT (5S)", "10.30 - 11.00": "3M (2H)", "11.00 -11.30": "3M (2H)"}, "KHAMIS": {"7.40 - 8.10": "PK (4H)", "8.10 - 8.40": "PK (4H)", "10.00 -10.30": "3M (2H)", "10.30 - 11.00": "3M (2H)", "11.30 - 12.00": "MT (4H)", "12.00 - 12.30": "MT (4H)"}, "JUMAAT": {"9.30 - 10.00": "3M (2H)", "10.00 -10.30": "3M (2H)", "10.30 - 11.00": "PK (4H)", "11.00 -11.30": "PK (4H)"} }, "ZATIL RUFAIDAH": { "ISNIN": {"8.10 - 8.40": "PSK (2S)", "8.40 - 9.10": "PSK (2S)", "10.30 - 11.00": "MZ (4S)", "11.00 -11.30": "MT (6S)", "11.30 - 12.00": "MT (6S)"}, "SELASA": {"8.40 - 9.10": "PSK (2S)", "11.00 -11.30": "TMK (5S)", "11.30 - 12.00": "TMK (5S)", "12.00 - 12.30": "TMK (4H)", "12.30 - 1.00": "TMK (4H)"}, "RABU": {"7.40 - 8.10": "PJK (4S)", "8.40 - 9.10": "PSK (2S)", "9.30 - 10.00": "MT (6S)", "10.00 -10.30": "MT (6S)", "11.30 - 12.00": "PSK (2S)"}, "KHAMIS": {"7.40 - 8.10": "MZ (4S)", "8.10 - 8.40": "PJK (4S)", "8.40 - 9.10": "PJK (4S)", "9.30 - 10.00": "PSV (4H)", "10.00 -10.30": "PSV (4H)", "10.30 - 11.00": "MT (4S)", "11.00 -11.30": "MT (4S)"}, "JUMAAT": {"9.30 - 10.00": "MT (4S)", "10.00 -10.30": "MT (4S)", "10.30 - 11.00": "PSK (2S)", "11.00 -11.30": "PSK (2S)"} }, "KATIJAH": { "ISNIN": {"8.10 - 8.40": "BM (4H)", "8.40 - 9.10": "BM (4H)", "9.30 - 10.00": "PK (1S)", "10.00 -10.30": "PK (1S)", "10.30 - 11.00": "PK (1S)", "12.30 - 1.00": "MZ (4H)"}, "SELASA": {"7.40 - 8.10": "PK (1S)", "8.10 - 8.40": "PK (1S)", "8.40 - 9.10": "PK (1S)", "10.30 - 11.00": "MZ (6S)", "11.00 -11.30": "BM (6S)", "11.30 - 12.00": "BM (6S)"}, "RABU": {"8.10 - 8.40": "MZ (4H)", "8.40 - 9.10": "BM (4H)", "9.30 - 10.00": "BM (4H)", "10.00 -10.30": "BM (4H)", "10.30 - 11.00": "PK (1S)", "11.30 - 12.00": "BM (6S)"}, "KHAMIS": {"7.40 - 8.10": "MZ (6S)", "11.00 -11.30": "PK (1S)", "11.30 - 12.00": "PK (1S)"}, "JUMAAT": {"7.40 - 8.10": "PK (1S)", "8.10 - 8.40": "PK (1S)", "8.40 - 9.10": "PK (1S)", "10.30 - 11.00": "BM (6S)", "11.00 -11.30": "BM (6S)"} }, "IRWAN MUHAMMAD SHAH": { "ISNIN": {"10.30 - 11.00": "TMK (6S)", "11.00 -11.30": "PK (3S)", "11.30 - 12.00": "PK (3S)", "12.00 - 12.30": "KH (5S)", "12.30 - 1.00": "KH (5S)"}, "SELASA": {"8.40 - 9.10": "PJK (3S)", "9.30 - 10.00": "PK (3S)", "10.00 -10.30": "PK (3S)", "10.30 - 11.00": "PK (3S)"}, "RABU": {"7.40 - 8.10": "PJK (5S)", "8.10 - 8.40": "PJK (3S)", "8.40 - 9.10": "PJK (3S)", "10.30 - 11.00": "PK (3S)", "11.00 -11.30": "PK (3S)", "11.30 - 12.00": "PK (3S)"}, "KHAMIS": {"7.40 - 8.10": "PJK (5S)", "8.10 - 8.40": "PJK (5S)", "8.40 - 9.10": "PJK (3S)", "9.30 - 10.00": "TMK (6S)", "10.30 - 11.00": "PK (3S)", "11.00 -11.30": "PK (3S)", "11.30 - 12.00": "PK (3S)"}, "JUMAAT": {"7.40 - 8.10": "KH (5S)", "8.10 - 8.40": "KH (5S)", "8.40 - 9.10": "KH (5S)", "9.30 - 10.00": "PK (3S)", "10.00 -10.30": "PK (3S)"} }, "NOR ERMA HUSNA": { "ISNIN": {"9.30 - 10.00": "3M (2S)", "10.00 -10.30": "3M (2S)", "10.30 - 11.00": "PSSAS (4H)", "11.00 -11.30": "PSSAS (4H)"}, "SELASA": {"7.40 - 8.10": "PJK (2S)", "8.10 - 8.40": "PJK (2S)", "9.30 - 10.00": "BI (6S)", "10.00 -10.30": "BI (6S)", "10.30 - 11.00": "3M (2S)", "11.00 -11.30": "3M (2S)", "11.30 - 12.00": "3M (2S)"}, "RABU": {"8.10 - 8.40": "BI (4S)", "8.40 - 9.10": "BI (4S)", "9.30 - 10.00": "3M (2S)", "10.00 -10.30": "3M (2S)", "10.30 - 11.00": "PSSAS (4H)", "11.00 -11.30": "PSSAS (4H)"}, "KHAMIS": {"7.40 - 8.10": "PJK (2S)", "8.10 - 8.40": "PJK (2S)", "9.30 - 10.00": "BI (4S)", "10.00 -10.30": "BI (4S)"}, "JUMAAT": {"7.40 - 8.10": "3M (2S)", "8.10 - 8.40": "3M (2S)", "8.40 - 9.10": "3M (2S)", "9.30 - 10.00": "BI (6S)", "10.00 -10.30": "BI (6S)"} }, "MASIRAH": { "ISNIN": {"8.10 - 8.40": "BM (5S)", "8.40 - 9.10": "BM (5S)", "9.30 - 10.00": "3M (3S)", "10.00 -10.30": "3M (3S)", "11.30 - 12.00": "MZ (5S)"}, "SELASA": {"8.40 - 9.10": "BM (5S)", "9.30 - 10.00": "KH (4H)", "10.00 -10.30": "KH (4H)", "10.30 - 11.00": "MZ (5S)", "11.00 -11.30": "3M (3S)", "11.30 - 12.00": "3M (3S)"}, "RABU": {"8.10 - 8.40": "PJK (1S)", "8.40 - 9.10": "PJK (1S)", "9.30 - 10.00": "3M (3S)", "10.00 -10.30": "3M (3S)", "11.30 - 12.00": "BM (5S)"}, "KHAMIS": {"7.40 - 8.10": "PJK (1S)", "8.10 - 8.40": "PJK (1S)", "8.40 - 9.10": "BM (5S)", "9.30 - 10.00": "3M (3S)", "10.00 -10.30": "3M (3S)"}, "JUMAAT": {"7.40 - 8.10": "KH (4H)", "8.10 - 8.40": "KH (4H)", "8.40 - 9.10": "KH (4H)", "10.30 - 11.00": "3M (3S)", "11.00 -11.30": "3M (3S)"} }, "NURUL UMMI": { "ISNIN": {"8.10 - 8.40": "3M (1S)", "8.40 - 9.10": "3M (1S)", "11.00 -11.30": "PSK (2H)", "11.30 - 12.00": "PSK (2H)"}, "SELASA": {"7.40 - 8.10": "PJK (2H)", "8.10 - 8.40": "PJK (2H)", "10.00 -10.30": "PSV (4S)", "10.30 - 11.00": "PSV (4S)", "11.00 -11.30": "3M (1S)", "11.30 - 12.00": "3M (1S)"}, "RABU": {"7.40 - 8.10": "3M (1S)", "8.10 - 8.40": "PJK (2H)", "8.40 - 9.10": "PJK (2H)", "11.00 -11.30": "3M (1S)", "11.30 - 12.00": "3M (1S)"}, "KHAMIS": {"8.40 - 9.10": "3M (1S)", "10.00 -10.30": "PSV (6S)", "10.30 - 11.00": "PSV (6S)", "11.00 -11.30": "PSK (2H)", "11.30 - 12.00": "PSK (2H)"}, "JUMAAT": {"7.40 - 8.10": "PSK (2H)", "8.10 - 8.40": "PSK (2H)", "8.40 - 9.10": "PSK (2H)", "10.30 - 11.00": "3M (1S)", "11.00 -11.30": "3M (1S)"} } };
+
+    const timeSlots = ["7.40 - 8.10", "8.10 - 8.40", "8.40 - 9.10", "9.30 - 10.00", "10.00 -10.30", "10.30 - 11.00", "11.00 -11.30", "11.30 - 12.00", "12.00 - 12.30", "12.30 - 1.00"];
+
+    let absents = [];
+    let reliefBusyMap = {}; // Tracker untuk pertindihan global { "Slot": ["GuruA", "GuruB"] }
+
+    const selectName = document.getElementById('inputName');
+    teachers.forEach(t => {
+        let op = document.createElement('option');
+        op.value = t; op.text = t;
+        selectName.add(op);
+    });
+
+    function updateDay() {
+        const d = new Date(document.getElementById('inputDate').value);
+        const days = ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS", "JUMAAT", "SABTU"];
+        document.getElementById('inputDay').value = days[d.getDay()] || "";
+    }
+
+    function addAbsence() {
+        const name = document.getElementById('inputName').value;
+        const day = document.getElementById('inputDay').value;
+        const reason = document.getElementById('inputReason').value;
+        const status = document.getElementById('inputStatus').value;
+       
+        if(!day) { alert("Sila pilih tarikh!"); return; }
+        if(absents.find(a => a.name === name)) { alert("Guru ini sudah ada dalam senarai!"); return; }
+
+        absents.push({ name, day, reason, status });
+        renderTable();
+    }
+
+    function removeAbsence(name) {
+        absents = absents.filter(a => a.name !== name);
+        renderTable();
+    }
+
+    // Fungsi Utama Render
+    function renderTable() {
+        const area = document.getElementById('displayArea');
+        area.innerHTML = "";
+        reliefBusyMap = {}; // Reset tracker setiap kali render
+
+        absents.forEach(abs => {
+            const card = document.createElement('div');
+            card.className = "absent-card";
+           
+            let html = `
+                <div class="absent-header">
+                    <h3>GURU: ${abs.name} (${abs.reason})</h3>
+                    <button class="btn-del-row" onclick="removeAbsence('${abs.name}')">Padam Guru</button>
+                </div>
+                <table>
+                    <tr>
+                        <th width="20%">Waktu</th>
+                        <th width="30%">Subjek</th>
+                        <th width="50%">Guru Ganti</th>
+                    </tr>`;
+
+            const teacherSched = schedule[abs.name][abs.day] || {};
+           
+            timeSlots.forEach(slot => {
+                if(teacherSched[slot] && abs.status === "Perlu") {
+                    const sub = teacherSched[slot];
+                   
+                    if (sub.includes("MORAL")) {
+                        html += `
+                            <tr class="row-moral">
+                                <td>${slot}</td>
+                                <td>${sub}</td>
+                                <td>Murid ke Kelas Agama (Tiada Ganti)</td>
+                            </tr>`;
+                    } else {
+                        // LOGIK ANTI-CLASH DI SINI
+                        const bestRelief = findBestRelief(abs.name, abs.day, slot);
+                        
+                        // Tandakan guru ini sedang "Bekerja/Ganti" dalam slot ini
+                        if (bestRelief !== "TIADA GURU FREE") {
+                            if (!reliefBusyMap[slot]) reliefBusyMap[slot] = [];
+                            reliefBusyMap[slot].push(bestRelief);
+                        }
+
+                        html += `
+                            <tr>
+                                <td>${slot}</td>
+                                <td>${sub}</td>
+                                <td>
+                                    <select class="relief-select" onchange="manualChangeRelief(this, '${slot}')">
+                                        ${generateAntiClashOptions(abs.name, abs.day, slot, bestRelief)}
+                                    </select>
+                                </td>
+                            </tr>`;
+                    }
+                }
+            });
+
+            html += `</table>`;
+            card.innerHTML = html;
+            area.appendChild(card);
+        });
+    }
+
+    // Cari guru terbaik yang tidak clash dengan jadual sendiri DAN tidak clash dengan tugas ganti lain
+    function findBestRelief(absentName, day, slot) {
+        let candidates = teachers.filter(t => {
+            if(t === absentName) return false; // Tak boleh ganti diri sendiri
+            if(absents.find(a => a.name === t)) return false; // Tak boleh ganti jika dia pun tak hadir
+            if(schedule[t][day] && schedule[t][day][slot]) return false; // Tak boleh ganti jika ada kelas sendiri
+            
+            // SEMAKAN PERTINDIHAN GANTI (ANTI-CLASH)
+            if(reliefBusyMap[slot] && reliefBusyMap[slot].includes(t)) return false;
+
+            return true;
+        });
+
+        // Susun ikut beban waktu terendah pada hari itu
+        candidates.sort((a,b) => workloads[a][day] - workloads[b][day]);
+
+        return candidates.length > 0 ? candidates[0] : "TIADA GURU FREE";
+    }
+
+    function generateAntiClashOptions(absentName, day, slot, autoSelected) {
+        let freeNow = teachers.filter(t => {
+            if(t === absentName) return false;
+            if(absents.find(a => a.name === t)) return false;
+            if(schedule[t][day] && schedule[t][day][slot]) return false;
+            return true;
+        });
+
+        let options = `<option value="${autoSelected}">${autoSelected} ${ (autoSelected !== 'TIADA GURU FREE' && autoSelected !== 'Tidak Perlu Diganti') ? '(Cadangan)' : ''}</option>`;
+       
+        freeNow.forEach(t => {
+            if(t !== autoSelected) {
+                // Beri nota jika guru tersebut sebenarnya sudah ganti orang lain di slot yang sama (clash)
+                const isClashing = reliefBusyMap[slot] && reliefBusyMap[slot].includes(t);
+                options += `<option value="${t}" ${isClashing ? 'disabled' : ''}>${t} (${workloads[t][day]} waktu) ${isClashing ? '[CLASH]' : ''}</option>`;
+            }
+        });
+       
+        options += `<option value="Tidak Perlu Diganti">Tidak Perlu Diganti</option>`;
+        options += `<option value="TIADA GURU FREE">TIADA GURU FREE</option>`;
+       
+        return options;
+    }
+
+    // Jika user tukar secara manual, kita kemaskini map
+    function manualChangeRelief(el, slot) {
+        // Render semula untuk kemaskini semua dropdown (untuk elakkan clash di tempat lain)
+        // Nota: Dalam sistem besar ini dipanggil reactive state, di sini kita render semula area.
+        // Tapi untuk mudahkan user, kita cuma update senarai sibuk.
+        renderTable(); 
+    }
+
+    function copyWhatsApp() {
+        const dateStr = document.getElementById('inputDate').value;
+        const dayStr = document.getElementById('inputDay').value;
+        if (!dateStr) { alert("Sila pilih tarikh!"); return; }
+
+        let text = `*JADUAL GURU GANTI PPKI*\n`;
+        text += `Tarikh: *${dateStr} (${dayStr})*\n`;
+        text += `------------------------------------------\n\n`;
+
+        const cards = document.querySelectorAll('.absent-card');
+        if (cards.length === 0) { alert("Tiada data!"); return; }
+
+        cards.forEach(card => {
+            const header = card.querySelector('.absent-header h3').innerText;
+            text += `*${header}*\n`;
+            const rows = card.querySelectorAll('table tr');
+            rows.forEach((row, index) => {
+                if (index === 0) return;
+                const cols = row.querySelectorAll('td');
+                const time = cols[0].innerText;
+                const subject = cols[1].innerText;
+                const select = cols[2].querySelector('select');
+                const reliefTeacher = select ? select.value : cols[2].innerText;
+                text += `• ${time} | ${subject} -> *${reliefTeacher}*\n`;
+            });
+            text += `\n`;
+        });
+        text += `_Disediakan oleh Sistem Guru Ganti PPKI_`;
+
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Berjaya disalin! Sila 'Paste' di WhatsApp.");
+        });
+    }
+
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const dateStr = document.getElementById('inputDate').value;
+        const dayStr = document.getElementById('inputDay').value;
+
+        doc.addImage('https://i.postimg.cc/GtGz98Ds/logo-sekolah.jpg', 'JPEG', 15, 10, 20, 25);
+        doc.setFontSize(16);
+        doc.text("Senarai Nama Guru Ganti", 45, 20);
+        doc.setFontSize(12);
+        doc.text(`Program Pendidikan Khas Integrasi - ${dateStr} (${dayStr})`, 45, 27);
+        doc.line(15, 40, 195, 40);
+
+        let finalY = 50;
+        absents.forEach(abs => {
+            doc.setFontSize(10);
+            doc.text(`GURU TIDAK HADIR: ${abs.name} (${abs.reason})`, 15, finalY);
+            let rows = [];
+            const cards = document.querySelectorAll('.absent-card');
+            cards.forEach(card => {
+                if(card.innerText.includes(abs.name)) {
+                    card.querySelectorAll('table tr').forEach((tr, i) => {
+                        if(i > 0) {
+                            let tds = tr.querySelectorAll('td');
+                            let reliefVal = tr.querySelector('select') ? tr.querySelector('select').value : tds[2].innerText;
+                            rows.push([tds[0].innerText, tds[1].innerText, reliefVal]);
+                        }
+                    });
+                }
+            });
+            doc.autoTable({ startY: finalY + 5, head: [['Waktu', 'Subjek', 'Guru Mengganti']], body: rows, theme: 'grid', headStyles: { fillColor: [0, 77, 64] } });
+            finalY = doc.lastAutoTable.finalY + 15;
+        });
+
+        doc.save(`Jadual_Ganti_${dateStr}.pdf`);
+    }
+</script>
+
+</body>
+</html>
